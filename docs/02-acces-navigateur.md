@@ -31,4 +31,4 @@ ip neigh show dev wlan0
 - Flux vidéo bloqué : un seul client à la fois, fermer les autres onglets.
 - Caméra redémarrée : refaire le réglage de résolution.
 
-Détails : [esp32/acces-camera-esp32.md](esp32/acces-camera-esp32.md) et [raspberry/acces-image-annotee.md](raspberry/acces-image-annotee.md)
+Détails : [esp32/03-acces-camera-esp32.md](esp32/03-acces-camera-esp32.md) et [raspberry/12-acces-image-annotee.md](raspberry/12-acces-image-annotee.md)
