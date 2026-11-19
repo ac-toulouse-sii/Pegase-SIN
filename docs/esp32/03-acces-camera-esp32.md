@@ -24,7 +24,7 @@ Remplacer `IP` par l'adresse de la caméra (voir en bas de la fiche).
 
 Sinon, l'image est trop petite pour le modèle YOLO.
 
-⚠️ Ce réglage est perdu à chaque redémarrage de la caméra : le refaire après chaque reset.
+Ce réglage est perdu à chaque redémarrage de la caméra : le refaire après chaque reset.
 
 ## Trouver l'IP de la caméra
 

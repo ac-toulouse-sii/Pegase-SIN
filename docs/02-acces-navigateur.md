@@ -1,4 +1,4 @@
-# Accès depuis le navigateur
+# 02 Accès depuis le navigateur
 
 Le PC ou le téléphone doit être connecté au **même réseau** que le Raspberry et la caméra.
 

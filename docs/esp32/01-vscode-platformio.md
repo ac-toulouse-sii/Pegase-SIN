@@ -19,7 +19,7 @@ Boutons de la barre bleue en bas de VS Code :
 
 | Bouton | Rôle |
 |---|---|
-| ✓ (Build) | compiler le code |
+| Build | compiler le code |
 | Upload | envoyer le code sur l'ESP32 |
 | Prise (Serial Monitor) | voir les messages de l'ESP32 (IP de la caméra, détections) |
 
@@ -30,5 +30,3 @@ Dans le code, le **Wi-Fi** (`WiFi.begin`) et, pour le modèle Edge Impulse, l'**
 ## En cas de problème
 
 - **Upload impossible** : maintenir **BOOT**, appuyer sur **RESET**, relâcher **BOOT**, relancer Upload.
-- **Port introuvable** : essayer un autre câble USB (certains ne font que charger).
-- **Rien dans le moniteur série** : appuyer sur **RESET** de la carte.
