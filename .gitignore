@@ -16,3 +16,4 @@ data/
 
 #plateformio
 .pio/
+.DS_Store
