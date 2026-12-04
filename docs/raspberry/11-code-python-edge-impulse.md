@@ -1,24 +1,28 @@
 # 11 : Réception des détections, code Python (esp32-IA-architecture)
 
-## `reception.py` : serveur Flask (port 5000)
+Dans cette architecture, l'IA tourne sur l'ESP32. Le Raspberry **reçoit** les détections, les **affiche** sur l'écran LCD et les **envoie** au serveur. Trois programmes Python s'en chargent, chacun dans son conteneur Docker.
 
-- Route `POST /detection` : reçoit un JSON `{"objet": ..., "score": ...}` depuis les ESP32
-- Anti-doublon : une détection identique (même `objet`) reçue moins d'1 seconde après la précédente est ignorée
-- Écrit chaque détection valide dans `data/buffer.jsonl`
-- Met à jour `data/lcd.json` : objet courant, score, IP de l'émetteur (`request.remote_addr`), compteur cumulé par type d'objet
-- Répond toujours `"OK", 200`, même en cas de doublon ignoré
-- Lancé avec `debug=True` : pratique en développement, à désactiver si exposé au-delà du réseau local
+## `reception.py` : recevoir les détections
 
-## `envoi.py` : envoi vers l'API Symfony (code partagé)
+C'est un petit serveur web écrit avec **Flask** (une bibliothèque Python pour créer des serveurs web), qui écoute sur le **port 5000**.
 
-- Lit les variables d'environnement (`.env`) : `PEGASE_API_URL`, `PEGASE_API_DOMAIN`, `PEGASE_API_SIGNATURE`, `PEGASE_GROUPE`
-- Lève une erreur au démarrage si une variable manque
-- Lit `data/buffer.jsonl` ligne par ligne, envoie chaque relevé en `POST` vers l'API
-- Si la réponse est `201`, retire la ligne du buffer (envoi confirmé)
-- Sinon, laisse la ligne en attente et retente à la prochaine itération (environ une fois par seconde)
+- Il attend les messages de l'ESP32 à l'adresse `/detection` (une **route**). Chaque message est un JSON du type `{"objet": "bouteille", "score": 0.85}`.
+- **Anti-doublon** : si le même objet arrive moins d'1 seconde après le précédent, il est ignoré.
+- Chaque détection retenue est ajoutée au fichier `data/buffer.jsonl`, une **file d'attente** des détections à envoyer au serveur.
+- Il met à jour `data/lcd.json` pour l'écran : dernier objet, score, adresse de l'émetteur et compteur par type d'objet.
+- Il répond toujours `OK` à l'ESP32, même quand une détection est ignorée.
 
-## `lcd.py` : affichage sur écran Grove LCD RGB (code partagé)
+Remarque : comme `reception.py` tourne dans Docker, l'adresse de l'émetteur affichée est celle de Docker (`172.x.x.x`), et non celle de l'ESP32.
 
-- Pilote l'écran via I2C : deux adresses, `0x3E` (texte) et `0x62` (rétroéclairage RGB)
-- Affiche l'IP du Raspberry Pi au démarrage
-- Puis alterne entre deux modes : dernière détection, et compteur cumulé
+## `envoi.py` : envoyer au serveur (code commun aux deux architectures)
+
+- Il lit les trois valeurs du fichier `.env` (fiche 06) : `PEGASE_API_URL`, `PEGASE_API_TOKEN` et `PEGASE_GROUPE`. S'il en manque une, il s'arrête avec un message d'erreur.
+- Il lit `data/buffer.jsonl` ligne par ligne et envoie chaque détection au serveur (requête **POST**), avec le jeton dans l'en-tête `Authorization: Bearer`.
+- Si le serveur répond **201** (« créé »), la détection est retirée de la file d'attente.
+- Sinon (serveur injoignable, pas d'Internet...), elle reste dans la file et sera renvoyée au passage suivant, environ une fois par seconde. Aucune détection n'est perdue.
+
+## `lcd.py` : afficher sur l'écran (code commun aux deux architectures)
+
+- Il pilote l'écran Grove LCD RGB par le bus **I2C**, avec deux adresses : `0x3E` pour le texte et `0x62` pour la couleur du rétroéclairage.
+- Au démarrage, il affiche l'adresse IP du Raspberry.
+- Ensuite, il lit `data/lcd.json` et alterne entre deux affichages : la dernière détection, puis les compteurs par type d'objet.

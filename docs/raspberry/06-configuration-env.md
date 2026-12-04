@@ -1,52 +1,90 @@
 # 06 : Configuration (fichier .env)
 
-## Pourquoi un fichier `.env` ?
+## C'est quoi, un fichier `.env` ?
 
-## Pourquoi un fichier `.env` ?
+Le Raspberry envoie les détections de l'IA à un **serveur sur Internet**. Pour que le serveur les accepte, le Raspberry doit connaître :
 
-Le service `envoi` a besoin des identifiants de votre serveur (API), jamais écrits en dur dans le code.
+- **l'adresse** du serveur ;
+- **un code secret**, appelé **jeton** (*token* en anglais) ;
+- **le nom du groupe**, pour savoir qui envoie.
 
-`.env.example` est le modèle, committé, sans valeur sensible. `.env` est votre copie remplie, ignorée par git.
+Le jeton fonctionne comme un **badge d'accès** : sans lui, le serveur refuse d'ouvrir la porte. Ce n'est ni le mot de passe du Raspberry, ni celui de Tailscale.
 
+Ces informations sont rangées dans un petit fichier texte appelé **`.env`**. On ne les écrit pas directement dans le code, pour que le code puisse être partagé sur GitHub **sans révéler le jeton**.
 
-## Créer le fichier
+| Fichier | Rôle | Sur GitHub ? |
+|---|---|---|
+| `.env.exemple` | Le **modèle**, avec de fausses valeurs | Oui |
+| `.env` | **Votre** copie, avec les vraies valeurs | **Non, jamais** |
 
-Dans chacun des deux dossiers (`rasp-IA-architecture` et `esp32-IA-architecture`) :
+## Ce qu'il faut faire
+
+À faire dans **les deux** dossiers : `rasp-IA-architecture` et `esp32-IA-architecture`.
+
+1. Copier le modèle :
 
 ```bash
-cp .env.example .env
+cd ~/Pegase-SIN/rasp-IA-architecture
+cp .env.exemple .env
+```
+
+2. Ouvrir la copie pour la remplir :
+
+```bash
 nano .env
 ```
 
-## Variables
-
-| Variable | Signification |
-|---|---|
-| `PEGASE_API_URL` | URL du serveur (méthode POST) |
-| `PEGASE_API_DOMAIN` | Identifiant du déploiement côté API |
-| `PEGASE_API_SIGNATURE` | Clé d'authentification du déploiement |
-| `PEGASE_GROUPE` | Nom du groupe envoyé dans le JSON |
-
-## Pas de guillemets
+3. Remplir les valeurs : l'adresse et le jeton sont **donnés par le professeur**, le nom du groupe est **choisi par vous** :
 
 ```dotenv
-PEGASE_API_URL=https://votre-api.example.com/releve
+PEGASE_API_URL=adresse_du_serveur
+PEGASE_API_TOKEN=jeton
+PEGASE_GROUPE=nom_de_votre_groupe
 ```
 
-## Sécurité
+Pas de guillemets, pas d'espace autour du `=`.
 
-`.env` jamais commité. Une valeur committée par erreur doit être régénérée côté API
+4. Enregistrer et quitter : **Ctrl+O**, **Entrée**, puis **Ctrl+X**.
 
-## Lien avec l'API
+5. Recommencer dans l'autre dossier :
 
-`PEGASE_GROUPE` correspond au champ `groupe` envoyé dans le JSON par `envoi.py`. Le serveur (API Symfony) attend précisément ces trois champs dans le corps de la requête `/releve` :
+```bash
+cd ../esp32-IA-architecture
+cp .env.exemple .env
+nano .env
+```
+
+## Les variables
+
+| Variable | Ce qu'elle contient | Qui la fournit ? |
+|---|---|---|
+| `PEGASE_API_URL` | L'adresse du serveur qui reçoit les détections | Le professeur |
+| `PEGASE_API_TOKEN` | Le jeton, le badge qui autorise l'envoi | Le professeur |
+| `PEGASE_GROUPE` | Le nom de votre groupe, affiché avec vos détections | Vous |
+
+**Le nom du groupe n'est pas lié au jeton.** Vous pouvez le choisir librement et le changer quand vous voulez. Mais gardez **toujours le même** pendant tout le projet : le serveur trie les détections par nom de groupe, et un nom qui change éparpille vos résultats.
+
+## Ce qui est envoyé au serveur
+
+À chaque détection, le Raspberry envoie un petit message au serveur. Deux mots à connaître :
+
+- **POST** : la façon d'**envoyer** des données à un serveur (à l'inverse, ouvrir une page web, c'est **lire**).
+- **JSON** : un format de texte pour ranger des données sous la forme `"nom": valeur`.
+
+Exemple de message envoyé :
 
 ```json
 {
-  "groupe": "...",
-  "unite": "...",
-  "valeur": <entre 0 et 1; nombre décimal>
+  "groupe": "sey",
+  "unite": "bottle",
+  "valeur": 0.87
 }
 ```
 
-`unite` (la classe détectée) et `valeur` (le score de confiance) sont générés automatiquement par l'IA, `groupe` vient de `.env`.
+`groupe` vient de votre fichier `.env`. `unite` (l'objet détecté) et `valeur` (la confiance de l'IA, entre 0 et 1) sont remplis automatiquement par l'IA. Vous n'avez rien à écrire.
+
+## Sécurité
+
+- Le jeton donne le droit d'écrire sur le serveur : **ne le partagez pas**.
+- Le fichier `.env` est listé dans `.gitignore` : git l'ignore et ne l'envoie jamais sur GitHub.
+- Si un jeton se retrouve par erreur sur GitHub, prévenez le professeur pour qu'il en crée un nouveau.

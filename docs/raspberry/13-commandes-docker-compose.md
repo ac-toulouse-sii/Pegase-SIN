@@ -1,46 +1,40 @@
-# 08 Se placer dans le bon dossier
+# 13 : Commandes docker compose
 
-Ces commandes doivent être lancées **depuis le dossier qui contient le `docker-compose.yml` concerné** (`rasp-IA-architecture` ou `esp32-IA-architecture`), sinon Docker ne le trouve pas :
+## Se placer dans le bon dossier
 
-```bash
-cd rasp-IA-architecture
-docker compose <votre-commande>
-```
+Les commandes `docker compose` se lancent **depuis le dossier qui contient le `docker-compose.yml`** de l'architecture choisie, sinon Docker ne le trouve pas :
 
-*(remplacez par `esp32-IA-architecture` selon la machine)*
+    cd ~/Pegase-SIN/rasp-IA-architecture      # architecture 2 : IA sur le Raspberry
+    cd ~/Pegase-SIN/esp32-IA-architecture     # architecture 1 : IA sur l'ESP32
 
-# 12: Démarrage du système
+**Une seule architecture à la fois** : les deux utilisent le même écran LCD. Avant d'en lancer une, arrêter l'autre avec `docker compose down` dans son dossier.
 
-```bash
-docker compose up --build
-```
+## Démarrer
 
-En arrière-plan :
+    docker compose up --build
 
-```bash
-docker compose up -d --build
-```
+Les messages des programmes s'affichent dans le terminal. **Ctrl+C** pour tout arrêter.
 
-Voir les logs :
+Pour lancer en arrière-plan et garder la main sur le terminal :
 
-```bash
-docker compose logs -f
-```
+    docker compose up -d --build
 
-Arrêter :
+## Surveiller
 
-```bash
-docker compose down
-```
+| Commande | Ce qu'elle fait |
+|---|---|
+| `docker compose ps` | État des conteneurs (`Up` = en marche) |
+| `docker compose logs -f` | Messages de tous les conteneurs en direct (Ctrl+C pour quitter l'affichage) |
+| `docker compose logs -f ia` | Messages d'un seul conteneur, ici `ia` |
 
-À faire sur les deux Raspberry Pi (`rasp-IA-architecture` et `esp32-IA-architecture`).
+## Arrêter et relancer
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `docker compose down` | Arrête et supprime les conteneurs (les fichiers de `data` restent) |
+| `docker compose restart lcd` | Redémarre un seul conteneur, ici `lcd` |
+| `docker compose up -d --build` | Après une modification du code : reconstruit et relance ce qui a changé |
 
 ## Libérer de l'espace disque
 
-Après plusieurs builds, les images inutilisées s'accumulent et prennent de la place sur la carte SD :
-
-```bash
-docker system prune -a
-```
-
-`-a` supprime aussi les images non utilisées mais encore taguées (pas seulement les images orphelines), contrairement à `docker system prune` seul.
+Après plusieurs constructions, les anciennes images s'accumulent
