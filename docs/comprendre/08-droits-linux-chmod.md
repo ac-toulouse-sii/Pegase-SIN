@@ -402,3 +402,15 @@ Le propriétaire dit **qui a créé** le fichier. Le groupe dit **qui d'autre pe
 - [File permissions (manuel officiel GNU coreutils, en anglais)](https://www.gnu.org/software/coreutils/manual/html_node/File-permissions.html)
 - [Page de manuel de chmod (Debian)](https://manpages.debian.org/trixie/coreutils/chmod.1.en.html)
 - [Les droits d'accès (wiki Ubuntu francophone)](https://doc.ubuntu-fr.org/droits)
+
+## Au cas où : partager un dossier qui existe déjà
+
+Un dossier déplacé dans `GROUPE-STI2D` (par exemple `Pegase-SIN`) garde son ancien groupe. On corrige tout son contenu d'un coup :
+
+```bash
+sudo chgrp -R profs Pegase-SIN
+sudo find Pegase-SIN -type d -exec chmod 2775 {} +
+sudo find Pegase-SIN -type f -exec chmod 664 {} +
+```
+
+`-type d` : les dossiers, `-type f` : les fichiers. On évite `chmod -R 2775`, qui rendrait tous les fichiers exécutables.
