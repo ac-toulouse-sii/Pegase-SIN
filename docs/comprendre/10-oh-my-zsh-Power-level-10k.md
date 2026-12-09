@@ -1,8 +1,8 @@
-# 09 : Passer à zsh avec Oh My Zsh et Powerlevel10k
+# 10 : Passer à zsh avec Oh My Zsh et Powerlevel10k
 
 Un terminal plus agréable : invite en couleur, branche git affichée, suggestions de commandes. Ce changement ne concerne que **votre compte**.
 
-Pour comprendre ce que l'on modifie, voir la fiche 08.
+Pour comprendre ce que l'on modifie, voir la fiche 09.
 
 ## 1. Installer Oh My Zsh
 

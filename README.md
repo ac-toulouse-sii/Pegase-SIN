@@ -44,3 +44,6 @@ Toute la documentation est dans `docs/`. Commencer par la fiche d'arrêt, puis s
 5. [Docker et les conteneurs](docs/comprendre/05-docker.md)
 6. [Travailler sur le Raspberry avec VS Code (Remote SSH)](docs/comprendre/06-VScode-remote-ssh.md)
 7. [Travailler à plusieurs sur un même Raspberry](docs/comprendre/07-travailler-a-plusieurs.md)
+8. [Les droits sous Linux et la commande chmod](docs/comprendre/08-droits-linux-chmod.md)
+9. [Le shell, le fichier .bashrc et zsh](docs/comprendre/09-shell-bashrc-VS-zshrc.md)
+10. [Passer à zsh avec Oh My Zsh et Powerlevel10k](docs/comprendre/10-oh-my-zsh-Power-level-10k.md)

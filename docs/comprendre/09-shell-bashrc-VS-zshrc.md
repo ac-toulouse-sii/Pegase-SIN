@@ -58,7 +58,7 @@ source ~/.zshrc     # avec zsh
 
 Tout se règle dans `~/.zshrc`, avec deux lignes : `ZSH_THEME="..."` et `plugins=(...)`.
 
-La mise en place est décrite dans la fiche 09.
+La mise en place est décrite dans la fiche 10.
 
 ## Pour aller plus loin
 
