@@ -371,19 +371,6 @@ ls -la
 
 Victor peut créer des fichiers dans le dossier.
 
-Pour enchaîner plusieurs commandes, on ouvre un shell au nom de Victor :
-
-```bash
-sudo -iu victor
-whoami
-cd /home/GROUPE-STI2D
-echo "Victor était là" >> file3.test
-cat file3.test
-exit
-```
-
-Victor peut aussi **modifier** un fichier créé par Léo. `exit` ramène au compte `leo`.
-
 ### 8. Propriétaire et groupe : chacun son rôle
 
 Chaque fichier a **deux** noms dans `ls -l`. Le `2` n'en change qu'un :
