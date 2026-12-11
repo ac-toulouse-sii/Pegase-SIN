@@ -73,12 +73,14 @@ Trois chiffres = propriétaire, groupe, autres :
 | `755` | `rwxr-xr-x` | dossier ou programme que tout le monde peut lire, seul le propriétaire modifie |
 | `644` | `rw-r--r--` | fichier lisible par tous, modifiable par le propriétaire |
 | `600` | `rw-------` | fichier privé (clés SSH, historique) |
-| `775` | `rwxrwxr-x` | dossier de travail partagé avec un groupe |
-| `664` | `rw-rw-r--` | fichier partagé : le groupe peut aussi le modifier |
+| `770` | `rwxrwx---` | dossier de travail partagé avec un groupe, fermé aux autres |
+| `660` | `rw-rw----` | fichier partagé : le groupe peut aussi le modifier, les autres n'ont rien |
 
 ## La commande chmod
 
 `chmod` (*change mode*) modifie les droits. Seuls le **propriétaire** et `root` (avec `sudo`) peuvent le faire.
+
+Les droits sont enregistrés sur le fichier ou le dossier lui-même : une seule commande suffit, elle s'applique à tout le monde.
 
 Pour changer un dossier **et tout son contenu** : option `-R` (récursif). À utiliser avec prudence : elle change aussi les fichiers privés comme `~/.ssh`.
 
@@ -169,7 +171,7 @@ ls -la /home/victor
 ```
 
 ```
--rw-rw-r--  1 leo    leo        13 Dec  8 22:45 HACKED.txt
+-rw-rw-r--  1 leo    leo         0 Dec  8 22:45 HACKED.txt
 -rw-r--r--  1 victor victor   3523 Dec  1 05:06 .bashrc
 drwxrwxr-x  9 victor victor   4096 Dec  7 08:36 Pegase-SIN
 drwx------  2 victor victor   4096 Dec  1 05:14 .ssh
@@ -193,7 +195,7 @@ sudo chmod 700 /home/victor
 
 ### La bonne méthode : un groupe
 
-Plutôt que d'ouvrir un dossier à tout le monde, on crée un **groupe** (`pegase`) qui réunit seulement les membres du projet, et un **dossier commun** qui appartient à ce groupe. Les droits d'écriture sont donnés au groupe (chiffre du milieu), jamais aux autres (dernier chiffre).
+Plutôt que d'ouvrir un dossier à tout le monde, on crée un **groupe** (`profs`) qui réunit seulement les membres du projet, et un **dossier commun** qui appartient à ce groupe. Les droits d'écriture sont donnés au groupe (chiffre du milieu), jamais aux autres (dernier chiffre).
 
 | Besoin | Solution |
 |---|---|
@@ -205,7 +207,7 @@ Plutôt que d'ouvrir un dossier à tout le monde, on crée un **groupe** (`pegas
 
 ## Exemple : un dossier partagé pour les trois
 
-Léo, Rémi et Victor veulent un dossier `GROUPE-STI2D` où chacun peut créer et modifier des fichiers. Toutes les sorties ci-dessous viennent du Raspberry.
+Léo, Rémi et Victor veulent un dossier `GROUPE-STI2D` où chacun peut créer et modifier des fichiers, et où personne d'autre ne peut entrer. Toutes les sorties ci-dessous viennent du Raspberry.
 
 ### 1. Créer le dossier
 
@@ -243,10 +245,13 @@ drwxr-xr-x  2 leo    profs  4096 Dec  9 09:25 GROUPE-STI2D
 
 `chown` (*change owner*) change **qui** : le propriétaire devient `leo`, le groupe devient `profs`. Il ne change **pas les droits** : le dossier est toujours en `755`.
 
+`chown` ne touche que le dossier lui-même, **pas son contenu**. Pour changer aussi tout ce qu'il contient, il faut l'option `-R`.
+
 | Commande | Effet |
 |---|---|
 | `sudo chown victor fichier` | Victor devient propriétaire |
-| `sudo chown leo:profs dossier` | propriétaire `leo` **et** groupe `profs` |
+| `sudo chown leo:profs dossier` | propriétaire `leo` **et** groupe `profs`, pour le dossier seul |
+| `sudo chown -R leo:profs dossier` | pareil, pour le dossier **et tout son contenu** |
 | `chgrp profs fichier` | seulement le groupe |
 
 ### 3. Mettre les trois comptes dans le groupe
@@ -268,6 +273,12 @@ leo sudo users docker i2c
 ```
 
 `profs` n'apparaît pas : un nouveau groupe n'est pris en compte qu'à la **prochaine connexion**. Chacun se déconnecte (`exit`) et se reconnecte. `groups leo` montre la liste enregistrée, même avant la reconnexion.
+
+Pour retirer quelqu'un du groupe :
+
+```bash
+sudo gpasswd -d victor profs
+```
 
 ### 4. Premier fichier : dans le mauvais groupe
 
@@ -297,40 +308,40 @@ Avant la reconnexion, cette commande répond `Operation not permitted` : on ne p
 ### 5. Le 2 devant : les fichiers prennent le groupe du dossier
 
 ```bash
-chmod 2755 .
+chmod 2750 .
 touch file2.test
 ls -la
 ```
 
 ```
-drwxr-sr-x 2 leo  profs 4096 Dec  9 09:53 .
+drwxr-s--- 2 leo  profs 4096 Dec  9 09:53 .
 -rw-rw-r-- 1 leo  profs    0 Dec  9 09:46 file1.test
 -rw-rw-r-- 1 leo  profs    0 Dec  9 09:53 file2.test
 ```
 
 `file2.test` est créé **directement** dans le groupe `profs`, sans `chgrp`.
 
-Le premier des quatre chiffres est une **option spéciale**. Le `2` (*setgid*) sur un dossier veut dire : tout ce qui est créé ici prend le groupe du dossier. Avec trois chiffres seulement (`755`), ce premier chiffre vaut `0` : pas d'option.
+Le premier des quatre chiffres est une **option spéciale**. Le `2` (*setgid*) sur un dossier veut dire : tout ce qui est créé ici prend le groupe du dossier. Avec trois chiffres seulement (`770`), ce premier chiffre vaut `0` : pas d'option.
 
 | Premier chiffre | Nouveau fichier créé par Victor |
 |---|---|
-| `0` (`0775` ou `775`) | groupe `victor` : les autres ne peuvent pas le modifier |
-| `2` (`2775`) | groupe `profs` : tout le groupe peut le modifier |
+| `0` (`0770` ou `770`) | groupe `victor` : les autres membres ne peuvent pas le modifier |
+| `2` (`2770`) | groupe `profs` : tout le groupe peut le modifier |
 
-Dans `ls -l`, le `2` s'affiche sous la forme d'un **`s`** à la place du `x` du groupe : `drwxr-`**`s`**`r-x`.
+Dans `ls -l`, le `2` s'affiche sous la forme d'un **`s`** à la place du `x` du groupe : `drwxr-`**`s`**`---`.
 
 Mais il reste un problème : le groupe a `r-s`, **pas de `w`**. Rémi et Victor ne peuvent pas créer de fichiers.
 
-### 6. 2775 : le groupe peut écrire
+### 6. 2770 : le groupe peut écrire, les autres n'ont rien
 
 ```bash
-chmod 2775 .
+chmod 2770 .
 touch file3.test
 ls -la
 ```
 
 ```
-drwxrwsr-x 2 leo  profs 4096 Dec  9 09:55 .
+drwxrws--- 2 leo  profs 4096 Dec  9 09:55 .
 drwxr-xr-x 6 root root  4096 Dec  9 09:25 ..
 -rw-rw-r-- 1 leo  profs    0 Dec  9 09:46 file1.test
 -rw-rw-r-- 1 leo  profs    0 Dec  9 09:53 file2.test
@@ -343,17 +354,19 @@ cat file3.test
 ```
 
 ```
-Tout le monde peut désormais écrire ici
+Tout le groupe peut désormais écrire ici
 les fichiers appartiennent à leur créateur, mais au groupe profs
 ```
 
+Léo ne fait cette commande qu'**une seule fois** : les droits sont enregistrés sur le dossier et valent pour les trois membres. Chacun doit seulement s'être reconnecté (étape 3).
+
 Les trois étapes comparées :
 
-| Code | Affichage | Groupe `profs` | Nouveaux fichiers |
-|---|---|---|---|
-| `755` | `drwxr-xr-x` | entrer, lire | groupe du créateur |
-| `2755` | `drwxr-sr-x` | entrer, lire | groupe `profs` |
-| `2775` | `drwxrwsr-x` | **entrer, lire, créer, supprimer** | groupe `profs` |
+| Code | Affichage | Groupe `profs` | Autres | Nouveaux fichiers |
+|---|---|---|---|---|
+| `750` | `drwxr-x---` | entrer, lire | rien | groupe du créateur |
+| `2750` | `drwxr-s---` | entrer, lire | rien | groupe `profs` |
+| `2770` | `drwxrws---` | **entrer, lire, créer, supprimer** | rien | groupe `profs` |
 
 ### 7. Tester avec le compte de Victor
 
@@ -394,7 +407,9 @@ Le propriétaire dit **qui a créé** le fichier. Le groupe dit **qui d'autre pe
 
 - **Le `s` reste sur le dossier.** Les fichiers reçoivent le groupe `profs`, pas l'option : `file3.test` n'a pas de `s`, c'est normal. Les **sous-dossiers** créés dedans héritent du `s`.
 - **Les fichiers sont créés en `664`** (`rw-rw-r--`) : sur Raspberry Pi OS, le groupe peut directement modifier les fichiers des autres. Le réglage qui décide de ces droits par défaut s'appelle le `umask` (commande `umask`, qui affiche `002`).
-- **Retirer le 2 d'un dossier en chiffres :** écrire `chmod 00755` (deux zéros). Un simple `chmod 755` garde le `2` sur un dossier.
+- **Le `r` des autres sur les fichiers ne sert à rien ici.** Les fichiers sont en `664`, donc lisibles par les autres en théorie. Mais avec `2770`, les autres ne peuvent pas entrer dans le dossier : ils n'atteignent jamais les fichiers.
+- **Avec `2770`, chaque membre peut supprimer les fichiers des autres.** Pour l'empêcher, on ajoute le *sticky bit* (valeur `1`) : `chmod 3770 .` (2 + 1 = 3). Chacun peut toujours modifier les fichiers du groupe, mais ne peut supprimer que les siens. L'affichage devient `drwxrws--T`.
+- **Retirer le 2 d'un dossier :** `chmod g-s dossier`. En chiffres, il faut écrire `chmod 00770` (deux zéros) : un simple `chmod 770` garde le `2` sur un dossier.
 
 ## Pour aller plus loin
 
@@ -409,8 +424,10 @@ Un dossier déplacé dans `GROUPE-STI2D` (par exemple `Pegase-SIN`) garde son an
 
 ```bash
 sudo chgrp -R profs Pegase-SIN
-sudo find Pegase-SIN -type d -exec chmod 2775 {} +
-sudo find Pegase-SIN -type f -exec chmod 664 {} +
+sudo find Pegase-SIN -type d -exec chmod 2770 {} +
+sudo find Pegase-SIN -type f -exec chmod 660 {} +
 ```
 
-`-type d` : les dossiers, `-type f` : les fichiers. On évite `chmod -R 2775`, qui rendrait tous les fichiers exécutables.
+`-type d` : les dossiers, `-type f` : les fichiers. On évite `chmod -R 2770`, qui rendrait tous les fichiers exécutables.
+
+Attention : `660` retire aussi le `x` des scripts (`.sh`, `.py` lancés directement). Pour eux, il faut remettre `chmod 770 script.sh`.
