@@ -1,4 +1,4 @@
-# 02 Accès depuis le navigateur
+# 07 : Accès depuis le navigateur
 
 Le PC ou le téléphone doit être connecté au **même réseau** que le Raspberry et la caméra.
 
@@ -31,4 +31,4 @@ ip neigh show dev wlan0
 - Flux vidéo bloqué : un seul client à la fois, fermer les autres onglets.
 - Caméra redémarrée : refaire le réglage de résolution.
 
-Détails : [esp32/03-acces-camera-esp32.md](esp32/03-acces-camera-esp32.md) et [raspberry/12-acces-image-annotee.md](raspberry/12-acces-image-annotee.md)
+Détails : [06 : Accès aux images de la caméra](06-acces-camera-esp32.md) et [Accès à l'image annotée](../raspberry/14-acces-image-annotee.md)

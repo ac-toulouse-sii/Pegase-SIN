@@ -1,4 +1,4 @@
-# Accès aux images de la caméra ESP32
+# 06 : Accès aux images de la caméra ESP32
 
 Remplacer `IP` par l'adresse de la caméra (voir en bas de la fiche).
 

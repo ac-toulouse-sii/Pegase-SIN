@@ -41,3 +41,11 @@ Traitement de l'image, étape par étape :
   `http://10.42.0.1:5000/detection`.
 - `handleWifi()` traite les requêtes HTTP entrantes. Elle est appelée en boucle dans
   `loop()`.
+
+## Remarques
+
+- L'adresse `10.42.0.1` n'est valable qu'en hotspot PEGASE ; sur un autre réseau,
+  remplacer par l'IP réelle du Raspberry.
+- À la compilation, des avertissements « EI_PORTING_ARDUINO redefined » s'affichent :
+  ils viennent de la bibliothèque Edge Impulse et sont sans conséquence. Seul compte
+  le message final « SUCCESS ».
