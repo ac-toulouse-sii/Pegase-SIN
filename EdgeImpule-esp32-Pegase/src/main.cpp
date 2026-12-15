@@ -123,8 +123,7 @@ void loop()
     if (ei_camera_capture((size_t)EI_CLASSIFIER_INPUT_WIDTH, (size_t)EI_CLASSIFIER_INPUT_HEIGHT, snapshot_buf) == false)
     {
         Serial.println("Failed to capture image\r\n");
-        free(snapshot_buf);
-        return;
+        return; // on garde snapshot_buf : il sert a la capture suivante
     }
     // Run the classifier
     ei_impulse_result_t result = {0};
@@ -248,7 +247,8 @@ bool ei_camera_capture(uint32_t img_width, uint32_t img_height, uint8_t *out_buf
     // Serial.print(fb->len);
     // Serial.println(" octets");
 
-    bool converted = fmt2rgb888(fb->buf, fb->len, PIXFORMAT_JPEG, snapshot_buf);
+    // fb->format : JPEG avec l'OV3660, RGB565 avec le GC2145
+    bool converted = fmt2rgb888(fb->buf, fb->len, fb->format, snapshot_buf);
 
     // Serial.print("CONVERTI : ");
     // Serial.println(converted);

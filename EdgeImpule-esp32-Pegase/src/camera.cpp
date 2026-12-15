@@ -83,7 +83,18 @@ void initCamera()
     }
 
     // camera init
-    esp_err_t err = esp_camera_init(&config);
+    esp_err_t err = esp_camera_init(&config);      // essai en JPEG (OV3660)
+
+    if (err == ESP_ERR_NOT_SUPPORTED)              // GC2145
+    {
+        Serial.println("Capteur sans JPEG : passage en RGB565");
+        config.pixel_format = PIXFORMAT_RGB565;
+        config.frame_size = FRAMESIZE_VGA;         // taille attendue par main.cpp
+        config.fb_location = CAMERA_FB_IN_PSRAM;
+        config.fb_count = 1;
+        config.grab_mode = CAMERA_GRAB_WHEN_EMPTY;
+        err = esp_camera_init(&config);
+    }
 
     if (err != ESP_OK)
     {
