@@ -38,11 +38,6 @@ bool isStreaming = false;
 
 #endif
 
-typedef struct {
-  httpd_req_t *req;
-  size_t len;
-} jpg_chunking_t;
-
 #define PART_BOUNDARY "123456789000000000000987654321"
 static const char *_STREAM_CONTENT_TYPE = "multipart/x-mixed-replace;boundary=" PART_BOUNDARY;
 static const char *_STREAM_BOUNDARY = "\r\n--" PART_BOUNDARY "\r\n";
@@ -143,18 +138,6 @@ static esp_err_t bmp_handler(httpd_req_t *req) {
   return res;
 }
 
-static size_t jpg_encode_stream(void *arg, size_t index, const void *data, size_t len) {
-  jpg_chunking_t *j = (jpg_chunking_t *)arg;
-  if (!index) {
-    j->len = 0;
-  }
-  if (httpd_resp_send_chunk(j->req, (const char *)data, len) != ESP_OK) {
-    return 0;
-  }
-  j->len += len;
-  return len;
-}
-
 static esp_err_t capture_handler(httpd_req_t *req) {
   camera_fb_t *fb = NULL;
   esp_err_t res = ESP_OK;
@@ -163,10 +146,14 @@ static esp_err_t capture_handler(httpd_req_t *req) {
 #endif
 
 #if CONFIG_LED_ILLUMINATOR_ENABLED
-  enable_led(true);
-  vTaskDelay(150 / portTICK_PERIOD_MS);  // The LED needs to be turned on ~150ms before the call to esp_camera_fb_get()
-  fb = esp_camera_fb_get();              // or it won't be visible in the frame. A better way to do this is needed.
-  enable_led(false);
+  if (led_duty > 0) {                      // attente de 150 ms seulement si la LED est utilisee
+    enable_led(true);
+    vTaskDelay(150 / portTICK_PERIOD_MS);  // The LED needs to be turned on ~150ms before the call to esp_camera_fb_get()
+    fb = esp_camera_fb_get();              // or it won't be visible in the frame. A better way to do this is needed.
+    enable_led(false);
+  } else {
+    fb = esp_camera_fb_get();
+  }
 #else
   fb = esp_camera_fb_get();
 #endif
@@ -192,13 +179,21 @@ static esp_err_t capture_handler(httpd_req_t *req) {
 #if ARDUHAL_LOG_LEVEL >= ARDUHAL_LOG_LEVEL_INFO
     fb_len = fb->len;
 #endif
+    // OV3660 : l'image est deja en JPEG, on l'envoie telle quelle
     res = httpd_resp_send(req, (const char *)fb->buf, fb->len);
   } else {
-    jpg_chunking_t jchunk = {req, 0};
-    res = frame2jpg_cb(fb, 80, jpg_encode_stream, &jchunk) ? ESP_OK : ESP_FAIL;
-    httpd_resp_send_chunk(req, NULL, 0);
+    // GC2145 : image brute, l'ESP32 la compresse en JPEG
+    uint8_t *jpg = NULL;
+    size_t jpg_len = 0;
+    if (frame2jpg(fb, 80, &jpg, &jpg_len)) {                // compresse toute l'image
+      res = httpd_resp_send(req, (const char *)jpg, jpg_len);  // puis l'envoie d'un coup
+    } else {
+      httpd_resp_send_500(req);
+      res = ESP_FAIL;
+    }
+    free(jpg);
 #if ARDUHAL_LOG_LEVEL >= ARDUHAL_LOG_LEVEL_INFO
-    fb_len = jchunk.len;
+    fb_len = jpg_len;
 #endif
   }
   esp_camera_fb_return(fb);
@@ -341,6 +336,12 @@ static esp_err_t cmd_handler(httpd_req_t *req) {
   log_i("%s = %d", variable, val);
   sensor_t *s = esp_camera_sensor_get();
   int res = 0;
+
+  // Quality et Resolution n'ont pas d'effet sur le GC2145 : on les ignore
+  if (s->id.PID == GC2145_PID && (!strcmp(variable, "quality") || !strcmp(variable, "framesize"))) {
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+    return httpd_resp_send(req, NULL, 0);
+  }
 
   if (!strcmp(variable, "framesize")) {
     if (s->pixformat == PIXFORMAT_JPEG) {
@@ -510,6 +511,9 @@ static esp_err_t xclk_handler(httpd_req_t *req) {
   log_i("Set XCLK: %d MHz", xclk);
 
   sensor_t *s = esp_camera_sensor_get();
+  if (s->set_xclk == NULL) {  // fonction absente sur le GC2145 : sans ce test, la carte plante
+    return httpd_resp_send_500(req);
+  }
   int res = s->set_xclk(s, LEDC_TIMER_0, xclk);
   if (res) {
     return httpd_resp_send_500(req);
@@ -608,6 +612,9 @@ static esp_err_t pll_handler(httpd_req_t *req) {
 
   log_i("Set Pll: bypass: %d, mul: %d, sys: %d, root: %d, pre: %d, seld5: %d, pclken: %d, pclk: %d", bypass, mul, sys, root, pre, seld5, pclken, pclk);
   sensor_t *s = esp_camera_sensor_get();
+  if (s->set_pll == NULL) {  // fonction absente sur le GC2145 : sans ce test, la carte plante
+    return httpd_resp_send_500(req);
+  }
   int res = s->set_pll(s, bypass, mul, sys, root, pre, seld5, pclken, pclk);
   if (res) {
     return httpd_resp_send_500(req);
@@ -643,6 +650,9 @@ static esp_err_t win_handler(httpd_req_t *req) {
     totalX, totalY, outputX, outputY, scale, binning  // codespell:ignore totaly
   );
   sensor_t *s = esp_camera_sensor_get();
+  if (s->set_res_raw == NULL) {  // fonction absente sur le GC2145 : sans ce test, la carte plante
+    return httpd_resp_send_500(req);
+  }
   int res = s->set_res_raw(s, startX, startY, endX, endY, offsetX, offsetY, totalX, totalY, outputX, outputY, scale, binning);  // codespell:ignore totaly
   if (res) {
     return httpd_resp_send_500(req);
@@ -673,6 +683,7 @@ static esp_err_t index_handler(httpd_req_t *req) {
 void startCameraServer() {
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
   config.max_uri_handlers = 16;
+  //config.stack_size = 8192;  // plus de memoire pour la compression JPEG (GC2145)
 
   httpd_uri_t index_uri = {
     .uri = "/",
