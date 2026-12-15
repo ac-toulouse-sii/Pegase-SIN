@@ -1,51 +1,66 @@
-# 05 : Code ESP32-S3 pour l'architecture Edge Impulse (IA embarquée)
+# 05 : Programme ESP32 avec Edge Impulse (IA embarquée)
 
-Développé dans VS Code + PlatformIO (voir la fiche 02).
+La caméra prend une photo, cherche une bouteille elle-même, puis prévient le Raspberry Pi si
+elle en trouve une. Le programme fonctionne avec les deux capteurs, OV3660 et GC2145
+(voir la [fiche 08](08-versions-camera.md)).
 
-## `platformio.ini` : configuration du projet
+## Le trajet de l'image
 
-- Carte : DFRobot FireBeetle 2 ESP32-S3
-- PSRAM activée (nécessaire : le buffer image brut fait environ 900 Ko)
-- Port USB natif configuré comme port série
+| Étape | Taille |
+|---|---|
+| 1. Photo prise par la caméra | 640×480 |
+| 2. Image réduite pour le modèle | **96×96** |
+| 3. Résultat du modèle | un score entre 0 et 1 pour chaque objet |
+| 4. Score de `Bouteille` supérieur à 0,60 | message envoyé au Raspberry |
 
-## `main.cpp` : orchestration et inférence
+Le modèle ne voit que l'image en 96×96 : un objet petit ou éloigné devient difficile à
+reconnaître. Pour voir exactement ce qu'il reçoit, ouvrir `http://IP/ai`.
 
-- `setup()` appelle dans l'ordre `initCamera()`, `initWifi()` et `test_camera()`,
-  passe `is_initialised` à `true`, puis appelle `initBuffers()` (allocation des buffers
-  image).
-- `loop()` appelle `handleWifi()`, capture et prétraite l'image, puis lance
-  `run_classifier()` (inférence Edge Impulse). Si le score de `"Bouteille"` dépasse
-  `0.60`, il appelle `envoyerSiDetection()`.
+## Ce qu'on peut régler
 
-Traitement de l'image, étape par étape :
+| Réglage | Où | Effet |
+|---|---|---|
+| Wi-Fi | `WiFi.begin(...)` dans `http_wifi.cpp` | réseau de la caméra (`PEGASE` par défaut) |
+| Adresse du Raspberry | `http.begin(...)` dans `http_wifi.cpp` | `10.42.0.1` en hotspot PEGASE, à changer sur un autre réseau |
+| Seuil de détection | `0.60` dans `main.cpp` | plus haut : moins de fausses détections ; plus bas : moins d'oublis |
+| Objet recherché | `"Bouteille"` dans `main.cpp` | doit être écrit comme dans Edge Impulse |
 
-1. capture JPEG (640×480) ;
-2. conversion en RGB888 ;
-3. redimensionnement à 96×96 (taille d'entrée du modèle) ;
-4. copie de debug ré-encodée en JPEG (affichée par la route `/ai`).
+### Changer la taille de la photo
 
-## `camera.cpp` : caméra
+Les deux capteurs sont réglés en 640×480. Pour changer, modifier **la taille dans `main.cpp` et
+celle du capteur dans `camera.cpp`**, avec les mêmes dimensions :
 
-- `initCamera()` configure les pins de la caméra, puis choisit la résolution et la
-  qualité JPEG selon la PSRAM : UXGA et haute qualité si elle est présente, sinon repli
-  en SVGA dans la DRAM. Une fois la caméra initialisée, la résolution redescend en VGA.
-- `test_camera()` capture une image et affiche sa résolution et sa taille. Elle n'est
-  appelée qu'une fois, dans `setup()`, pour une vérification ponctuelle.
+| Fichier | Ligne à modifier | Pour |
+|---|---|---|
+| `main.cpp` | `EI_CAMERA_RAW_FRAME_BUFFER_COLS 640` (largeur) et `..._ROWS 480` (hauteur) | les deux capteurs |
+| `camera.cpp` | `s->set_framesize(s, FRAMESIZE_VGA);` | OV3660 |
+| `camera.cpp` | `config.frame_size = FRAMESIZE_VGA;` (bloc « passage en RGB565 ») | GC2145 |
 
-## `http_wifi.cpp` : connexion et serveur HTTP
+| Nom dans le code | Taille |
+|---|---|
+| `FRAMESIZE_QVGA` | 320×240 |
+| `FRAMESIZE_VGA` | 640×480 |
+| `FRAMESIZE_SVGA` | 800×600 |
 
-- `initWifi()` se connecte au hotspot `PEGASE` et démarre un serveur HTTP (port 80)
-  avec deux routes : `/` (dernière image brute) et `/ai` (image réellement envoyée au
-  modèle, pour le debug).
-- `envoyerSiDetection(objet, score)` envoie un `POST` JSON vers
-  `http://10.42.0.1:5000/detection`.
-- `handleWifi()` traite les requêtes HTTP entrantes. Elle est appelée en boucle dans
-  `loop()`.
+Si les tailles sont différentes, l'image est fausse ou la carte plante. Une photo plus grande
+ralentit la carte, surtout avec le GC2145, et n'apporte presque rien : le modèle la réduit
+toujours en 96×96.
 
-## Remarques
+## Voir le résultat
 
-- L'adresse `10.42.0.1` n'est valable qu'en hotspot PEGASE ; sur un autre réseau,
-  remplacer par l'IP réelle du Raspberry.
-- À la compilation, des avertissements « EI_PORTING_ARDUINO redefined » s'affichent :
-  ils viennent de la bibliothèque Edge Impulse et sont sans conséquence. Seul compte
-  le message final « SUCCESS ».
+| Adresse | Contenu |
+|---|---|
+| `http://IP/` | photo de la caméra |
+| `http://IP/ai` | image 96×96 vue par le modèle |
+
+Le moniteur série affiche l'adresse IP, les scores et « Bouteille détectée ».
+
+## En cas de problème
+
+| Symptôme | Solution |
+|---|---|
+| Bouteille mal reconnue | Regarder `/ai`, rapprocher l'objet, améliorer l'éclairage, puis ajuster le seuil. |
+| Moins bon avec l'autre capteur | Ajouter des photos prises avec ce capteur dans Edge Impulse et réentraîner le modèle. |
+| La carte se fige après une détection | Le Raspberry ne répond pas : vérifier son adresse et le réseau. |
+| Erreur `0xffffffff` | PSRAM non activée : vérifier `platformio.ini` (fiche 08). |
+| Avertissements « EI_PORTING_ARDUINO redefined » | Sans conséquence si la compilation finit par `SUCCESS`. |

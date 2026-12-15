@@ -77,7 +77,8 @@ Si Git est installé, on peut aussi récupérer le projet en ligne de commande :
 
 ## 7. À modifier avant de téléverser
 
-- Le Wi-Fi : `WiFi.begin(...)` (nom et mot de passe du réseau).
+- Le Wi-Fi (nom et mot de passe du réseau) : dans `main.cpp` pour le projet YOLO, dans
+  `http_wifi.cpp` pour le projet Edge Impulse.
 - Pour le code Edge Impulse uniquement : l'adresse du Raspberry dans `http.begin(...)`.
 
 ## 8. Compiler, téléverser, observer

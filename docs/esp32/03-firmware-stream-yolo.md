@@ -1,72 +1,42 @@
-# 03 : Firmware caméra streaming (architecture YOLO)
+# 03 : Firmware caméra (architecture YOLO)
 
-## Rôle
+Ce programme tourne sur la caméra et fournit les photos au Raspberry Pi, où `ia.py` fait la
+détection YOLO. Il fonctionne avec les deux capteurs, OV3660 et GC2145
+(voir la [fiche 08](08-versions-camera.md)).
 
-Ce firmware tourne sur la caméra et diffuse le flux vidéo utilisé par le Raspberry Pi
-pour la détection YOLO (`rasp-IA-architecture`, script `ia.py`).
-
-Projet : dossier `Camera-http-server`, à ouvrir dans VS Code avec PlatformIO
-(voir la fiche 02).
-
-## Origine
-
-Exemple standard **CameraWebServer** fourni par Espressif, quasiment pas modifié,
-adapté à la carte DFRobot ESP32-S3 CAM AI (DFR1154).
-
-## Configuration (`platformio.ini`)
-
-- Carte : `dfrobot_firebeetle2_esp32s3`.
-- Port USB natif utilisé comme port série (moniteur série et envoi par USB-C).
-- Aucune bibliothèque à télécharger : le projet n'utilise que le framework Arduino.
-
-Ne pas modifier `platformio.ini`.
-
-## Identifiants Wi-Fi
-
-Codés en dur dans `initWiFi()` : `PEGASE` / `PEGASE123456`.
-Pour un autre réseau, modifier ces deux valeurs avant de téléverser.
+- **Projet** : dossier `Camera-http-server`, à ouvrir avec PlatformIO (fiche 02).
+- **Wi-Fi** : écrit en dur dans `main.cpp` (`PEGASE` / `PEGASE123456`).
+- **`platformio.ini`** : ne pas le modifier.
 
 ## Mise en route
 
-1. Ouvrir le dossier `Camera-http-server` dans VS Code.
-2. Compiler (**Build**), puis téléverser (**Upload**).
-3. Ouvrir le **Serial Monitor**, puis appuyer sur **RESET**.
-4. Lire l'adresse IP affichée.
-5. Ouvrir `http://IP/` dans un navigateur connecté au même réseau.
-6. Régler la résolution sur **SVGA (800x600)** (voir la fiche 06).
+1. Ouvrir `Camera-http-server` dans VS Code, puis **Upload**.
+2. Débrancher la carte 5 secondes, la rebrancher.
+3. Ouvrir le **Serial Monitor**, appuyer sur **RESET**.
+4. Vérifier `Camera detectee : …`, puis lire l'adresse IP.
+5. Ouvrir `http://IP/capture` : une photo doit s'afficher.
 
-## Routes du serveur HTTP
+## Adresses
 
-| Route | Rôle |
+| Adresse | Rôle |
 |---|---|
-| `/` | page de contrôle de la caméra (réglage de la résolution) |
-| `/capture` | capture une image unique en JPEG |
-| `:81/stream` | flux vidéo MJPEG continu (un seul client à la fois) |
-
-## Vérifier que tout fonctionne
-
-La compilation réussie (« SUCCESS ») ne suffit pas : vérifier aussi, dans le moniteur
-série, après un appui sur **RESET** :
-- aucun message « Camera init failed » ;
-- une adresse IP s'affiche ;
-- la carte ne redémarre pas en boucle.
+| `http://IP/capture` | une photo, **utilisée par `ia.py`** |
+| `http://IP:81/stream` | vidéo en direct (un seul client à la fois) |
+| `http://IP/` | page de réglage |
 
 ## En cas de problème
 
-| Symptôme | Cause probable et solution |
+| Symptôme | Solution |
 |---|---|
-| « Camera init failed » | Broches de la caméra incorrectes ou PSRAM non détectée : vérifier que le code correspond bien à la carte DFR1154. |
-| Rien dans le moniteur série | Vérifier la vitesse (`monitor_speed = 115200`) et appuyer sur **RESET** après avoir ouvert le moniteur. |
-| Pas d'adresse IP | Vérifier le nom et le mot de passe du Wi-Fi. L'ESP32 ne voit que les réseaux en **2,4 GHz**. |
-| La page ne s'ouvre pas | Vérifier que le PC est sur le même réseau. Fermer les autres onglets ouverts sur le flux (un seul client à la fois). |
-| Image trop petite pour YOLO | Refaire le réglage **SVGA (800x600)** : il est perdu à chaque redémarrage de la caméra. |
+| Erreur `0x106` sans « passage en RGB565 » | Ancien programme sur la carte : refaire **Upload**. |
+| Erreur `0xffffffff` | PSRAM non activée : vérifier `platformio.ini` (fiche 08). |
+| Pas d'adresse IP | Vérifier le nom et le mot de passe du Wi-Fi (**2,4 GHz** uniquement). |
+| Rien dans le moniteur | Appuyer sur **RESET** après l'avoir ouvert. |
+| Page inaccessible | Mettre le PC sur le même réseau que la caméra. |
+| Photos lentes | Fermer la vidéo, rapprocher la carte, faire les tests de la fiche 08. |
 
 ## Sources
 
-- Wiki DFRobot de la carte (DFR1154) : https://wiki.dfrobot.com/dfr1154/
-- Exemple CameraWebServer : https://wiki.dfrobot.com/dfr1154/docs/21376
-  (code source : dépôt GitHub DFR1154_Examples, dossier « 5.3 CameraWebServer »)
-- Tutoriel PlatformIO DFRobot : https://wiki.dfrobot.com/tutorial/22588
-
-Modification par rapport à l'exemple DFRobot : le Wi-Fi n'est pas demandé dans le
-moniteur série, il est écrit en dur dans `initWiFi()` (`PEGASE` / `PEGASE123456`).
+- Wiki DFRobot : https://wiki.dfrobot.com/dfr1154/
+- Code d'origine, dossier « 5.3 CameraWebServer » : https://github.com/DFRobot/DFR1154_Examples
+- Tutoriel PlatformIO : https://wiki.dfrobot.com/tutorial/22588
